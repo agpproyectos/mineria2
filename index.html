@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BitBot Miner 400 — Videojuego Arcade de Minería de Bitcoin</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #1e1b4b 0%, #0f172a 65%, #020617 100%);
+      min-height: 100vh;
+      color: #f8fafc;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', 'Inter', system-ui, sans-serif;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    .btn-3d {
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4);
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+    }
+    .btn-3d:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-orange {
+      background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+      color: #0f172a;
+      border: 2px solid #d97706;
+      box-shadow: 0 4px 0 #92400e;
+    }
+    .btn-blue {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      color: #ffffff;
+      border: 2px solid #0369a1;
+      box-shadow: 0 4px 0 #075985;
+    }
+    .btn-green {
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+      color: #052e16;
+      border: 2px solid #15803d;
+      box-shadow: 0 4px 0 #14532d;
+    }
+
+    .card-arcade {
+      background: rgba(30, 41, 59, 0.92);
+      border: 3px solid #334155;
+      border-radius: 1.5rem;
+      box-shadow: 0 8px 0 rgba(2, 6, 23, 0.65);
+    }
+
+    @keyframes floatBot {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .animate-float { animation: floatBot 2.8s ease-in-out infinite; }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop { animation: popIn 0.2s ease-out; }
+
+    .hash-zero {
+      background-color: #16a34a;
+      color: #ffffff;
+      font-weight: 800;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    .custom-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #475569; border-radius: 9999px; }
+
+    canvas#arcade-canvas {
+      touch-action: none;
+      image-rendering: pixelated;
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-4 md:p-5">
+  <div id="app" class="max-w-5xl mx-auto space-y-3">
+    <!-- HEADER ARCADE -->
+    <header class="card-arcade p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-amber-400/20 border-2 border-amber-400 flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 64 64" class="w-8 h-8" aria-hidden="true">
+            <circle cx="32" cy="32" r="28" fill="#f7931a" stroke="#fef08a" stroke-width="3"/>
+            <path d="M27 17v30M35 17v30M23 22h13a6 6 0 0 1 0 12H23m0 0h15a6 6 0 0 1 0 12H23" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-2xl font-bold text-amber-300 leading-tight">BitBot Miner 400</h1>
+          <p class="text-xs sm:text-sm text-slate-300 font-medium" id="header-world-subtitle">Mundo 1: El Valle del Oro Digital</p>
+        </div>
+      </div>
+
+      <!-- HUD Marcador -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="px-3 py-1.5 rounded-xl bg-amber-500/20 border-2 border-amber-400/60 flex items-center gap-1.5">
+          <span>⚡</span>
+          <span class="text-xs sm:text-sm font-bold text-amber-300"><span id="stat-sats">0</span> Sats</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-sky-500/20 border-2 border-sky-400/60 flex items-center gap-1.5">
+          <span>🏆</span>
+          <span class="text-xs sm:text-sm font-bold text-sky-300"><span id="stat-completed">0</span> / 400</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-rose-500/20 border-2 border-rose-400/60 flex items-center gap-1">
+          <span id="hud-hearts" class="text-xs sm:text-sm font-bold">❤️❤️❤️</span>
+        </div>
+      </div>
+
+      <!-- Navegación -->
+      <nav class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+        <button id="btn-nav-play" class="btn-3d px-3 py-1.5 rounded-xl bg-indigo-500 text-white text-xs sm:text-sm font-bold border-2 border-indigo-300">🎮 Jugar</button>
+        <button id="btn-nav-map" class="btn-3d px-3 py-1.5 rounded-xl bg-slate-700 text-slate-100 text-xs sm:text-sm font-bold border-2 border-slate-500">🗺️ 400 Niveles</button>
+        <button id="btn-nav-guide" class="btn-3d px-3 py-1.5 rounded-xl bg-slate-700 text-slate-100 text-xs sm:text-sm font-bold border-2 border-slate-500">📖 Guía</button>
+        <button id="btn-nav-lab" class="btn-3d px-3 py-1.5 rounded-xl bg-slate-700 text-slate-100 text-xs sm:text-sm font-bold border-2 border-slate-500">🔬 Lab SHA-256</button>
+        <button id="btn-sound" class="btn-3d px-2.5 py-1.5 rounded-xl bg-slate-700 text-slate-100 text-xs sm:text-sm font-bold border-2 border-slate-500" title="Activar o silenciar sonidos">🔊</button>
+      </nav>
+    </header>
+
+    <!-- BARRA DE PROGRESO -->
+    <div class="bg-slate-800/80 rounded-2xl p-2 border-2 border-slate-700 flex items-center gap-3">
+      <span class="text-xs font-bold text-slate-300 whitespace-nowrap">Aventura</span>
+      <div class="flex-1 h-3.5 bg-slate-950 rounded-full overflow-hidden border border-slate-600">
+        <div id="global-progress-bar" class="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-emerald-400 transition-all duration-300" style="width: 0.5%"></div>
+      </div>
+      <span id="global-progress-pct" class="text-xs font-bold text-emerald-300 whitespace-nowrap">0%</span>
+    </div>
+
+    <!-- VISTA PRINCIPAL: JUEGO -->
+    <main id="view-play" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Columna izquierda: BitBot & Estación -->
+      <aside class="lg:col-span-4 space-y-3">
+        <div class="card-arcade p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span id="badge-world" class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-500/30 text-indigo-200 border border-indigo-400/50">Mundo 1</span>
+            <span id="badge-mechanic" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/30 text-amber-200 border border-amber-400/50">Arcade</span>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="w-20 h-20 shrink-0 animate-float">
+              <svg viewBox="0 0 100 100" class="w-full h-full" aria-label="BitBot el robot minero">
+                <path d="M22 42 C22 18, 78 18, 78 42 Z" fill="#facc15" stroke="#ca8a04" stroke-width="3"/>
+                <rect x="18" y="38" width="64" height="8" rx="4" fill="#eab308" stroke="#ca8a04" stroke-width="2.5"/>
+                <circle cx="50" cy="24" r="8" fill="#38bdf8" stroke="#0284c7" stroke-width="2.5"/>
+                <circle cx="50" cy="24" r="4" fill="#e0f2fe"/>
+                <rect x="24" y="46" width="52" height="40" rx="12" fill="#e2e8f0" stroke="#64748b" stroke-width="3"/>
+                <rect x="31" y="53" width="38" height="20" rx="6" fill="#0f172a"/>
+                <circle id="bot-eye-l" cx="42" cy="63" r="4" fill="#38bdf8"/>
+                <circle id="bot-eye-r" cx="58" cy="63" r="4" fill="#38bdf8"/>
+                <path id="bot-mouth" d="M41 78 Q50 83 59 78" fill="none" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+                <rect x="17" y="58" width="7" height="14" rx="3" fill="#f97316" stroke="#9a3412" stroke-width="2"/>
+                <rect x="76" y="58" width="7" height="14" rx="3" fill="#f97316" stroke="#9a3412" stroke-width="2"/>
+              </svg>
+            </div>
+            <div class="bg-slate-900/90 border-2 border-sky-500/40 rounded-2xl p-3 text-xs sm:text-sm text-sky-100 leading-snug flex-1">
+              <p id="bot-speech" class="font-medium">¡A la carga! Usa tu pico y tu ingenio para minar los 400 bloques.</p>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-700 flex items-center justify-between gap-2">
+            <button id="btn-hint" class="text-xs font-bold text-amber-300 hover:text-amber-200 underline">💡 Ver pista de BitBot</button>
+            <div class="flex gap-1.5">
+              <button id="btn-prev-level" class="btn-3d px-2.5 py-1 rounded-lg bg-slate-700 border border-slate-500 text-xs font-bold">◀ Ant</button>
+              <button id="btn-next-level-nav" class="btn-3d px-2.5 py-1 rounded-lg bg-slate-700 border border-slate-500 text-xs font-bold">Sig ▶</button>
+            </div>
+          </div>
+          <p id="hint-box" class="hidden p-2.5 rounded-xl bg-amber-950/60 border border-amber-500/50 text-xs text-amber-200"></p>
+        </div>
+
+        <div class="card-arcade p-4 bg-slate-900/95">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">🎮 Rango del Jugador</span>
+            <span id="station-tier" class="text-xs font-bold px-2 py-0.5 rounded bg-slate-800 text-sky-300">Aprendiz</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-slate-800 p-2 rounded-xl border border-slate-700">
+              <div class="text-slate-400">Nivel</div>
+              <div class="font-bold text-base text-white" id="station-level">1 / 400</div>
+            </div>
+            <div class="bg-slate-800 p-2 rounded-xl border border-slate-700">
+              <div class="text-slate-400">Combo Racha</div>
+              <div class="font-bold text-base text-emerald-400" id="station-streak">0 🔥</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Columna derecha: ESCENARIO DEL VIDEOJUEGO -->
+      <section class="lg:col-span-8 card-arcade p-4 sm:p-5 flex flex-col justify-between min-h-[460px]">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span id="level-number-pill" class="px-3 py-1 rounded-full bg-amber-500 text-slate-950 font-bold text-xs sm:text-sm">Nivel 1 / 400</span>
+            <span id="level-difficulty-pill" class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 font-bold text-xs border border-slate-600">Dificultad: Inicial</span>
+          </div>
+
+          <h2 id="level-title" class="text-xl sm:text-2xl font-bold text-white mb-1">Cargando misión...</h2>
+          <p id="level-prompt" class="text-xs sm:text-sm text-slate-300 mb-3 leading-relaxed"></p>
+
+          <!-- Escenario dinámico (Canvas Arcade o Duelo) -->
+          <div id="level-stage" class="space-y-3"></div>
+        </div>
+
+        <!-- Feedback victoria / derrota -->
+        <div id="level-feedback" class="hidden mt-4 p-4 rounded-2xl border-2 animate-pop">
+          <div class="flex items-start gap-3">
+            <div id="feedback-icon" class="text-2xl">🎉</div>
+            <div class="flex-1">
+              <h3 id="feedback-title" class="font-bold text-base"></h3>
+              <p id="feedback-text" class="text-sm mt-1"></p>
+            </div>
+          </div>
+          <div class="mt-3 flex justify-end gap-2">
+            <button id="btn-retry-level" class="hidden btn-3d px-4 py-2 rounded-xl bg-slate-700 border-2 border-slate-500 text-white font-bold text-sm">🔄 Reintentar</button>
+            <button id="btn-continue-level" class="hidden btn-3d btn-green px-5 py-2 rounded-xl font-bold text-sm">Siguiente Nivel ➔</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- VISTA: MAPA DE 400 NIVELES -->
+    <section id="view-map" class="hidden card-arcade p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold text-white">🗺️ Mapa de los 400 Niveles</h2>
+          <p class="text-xs sm:text-sm text-slate-300">8 mundos temáticos desde la caverna inicial hasta la Cumbre Satoshi.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-unlock-all" class="btn-3d px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 border-2 border-amber-600 text-xs font-bold">🔓 Modo Explorador (Desbloquear 400)</button>
+          <button id="btn-reset-progress" class="btn-3d px-3 py-1.5 rounded-xl bg-rose-600 text-white border-2 border-rose-800 text-xs font-bold">🗑️ Reiniciar Progreso</button>
+        </div>
+      </div>
+      <div id="world-tabs" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+      <div class="flex flex-wrap items-center gap-2 bg-slate-900 p-3 rounded-xl border border-slate-700">
+        <label for="jump-level-input" class="text-xs font-bold text-slate-300">Ir directo al nivel (1–400):</label>
+        <input id="jump-level-input" type="number" min="1" max="400" value="1" class="w-24 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-white text-sm font-bold" />
+        <button id="btn-jump-level" class="btn-3d btn-blue px-3 py-1 rounded-lg text-xs font-bold">Ir</button>
+      </div>
+      <div id="level-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-2 max-h-[420px] overflow-y-auto custom-scroll p-1"></div>
+    </section>
+
+    <!-- VISTA: GUÍA DEL MINERO -->
+    <section id="view-guide" class="hidden card-arcade p-4 sm:p-6 space-y-4">
+      <div>
+        <h2 class="text-xl sm:text-2xl font-bold text-white">📖 Cuaderno del Pequeño Minero</h2>
+        <p class="text-xs sm:text-sm text-slate-300">Los secretos de Bitcoin explicados de forma simple para superar cualquier mundo.</p>
+      </div>
+      <div id="guide-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- VISTA: LAB SHA-256 -->
+    <section id="view-lab" class="hidden card-arcade p-4 sm:p-6 space-y-4">
+      <div>
+        <h2 class="text-xl sm:text-2xl font-bold text-white">🔬 Laboratorio Libre SHA-256</h2>
+        <p class="text-xs sm:text-sm text-slate-300">Prueba escribir tu nombre y observa el efecto avalancha o mina un bloque real.</p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-slate-900 p-4 rounded-2xl border-2 border-slate-700 space-y-3">
+          <label for="lab-text" class="block text-xs font-bold uppercase text-slate-400">Datos del Bloque</label>
+          <textarea id="lab-text" rows="3" class="w-full p-2.5 rounded-xl bg-slate-800 border-2 border-slate-600 text-white text-sm font-mono-code">Hola Bitcoin!</textarea>
+          <div class="flex items-center gap-3">
+            <div class="flex-1">
+              <label for="lab-nonce" class="block text-xs font-bold uppercase text-slate-400">Nonce</label>
+              <input id="lab-nonce" type="number" min="0" value="0" class="w-full p-2 rounded-xl bg-slate-800 border-2 border-slate-600 text-white text-sm font-mono-code font-bold" />
+            </div>
+            <div class="flex-1">
+              <label for="lab-zeros" class="block text-xs font-bold uppercase text-slate-400">Ceros Meta</label>
+              <select id="lab-zeros" class="w-full p-2 rounded-xl bg-slate-800 border-2 border-slate-600 text-white text-sm font-bold">
+                <option value="1">1 cero (0...)</option>
+                <option value="2" selected>2 ceros (00...)</option>
+                <option value="3">3 ceros (000...)</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-lab-plus1" class="btn-3d px-3 py-1.5 rounded-xl bg-slate-700 border-2 border-slate-500 text-xs font-bold">+1 Nonce</button>
+            <button id="btn-lab-mine" class="btn-3d btn-orange px-4 py-1.5 rounded-xl text-xs font-bold">⛏️ Auto-Minar Bloque</button>
+          </div>
+        </div>
+        <div class="bg-slate-950 p-4 rounded-2xl border-2 border-slate-700 space-y-3 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold text-amber-400 uppercase">Hash SHA-256 (64 caracteres)</span>
+              <span id="lab-status" class="text-xs font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">Listo</span>
+            </div>
+            <div id="lab-hash-output" class="font-mono-code text-xs sm:text-sm break-all bg-slate-900 p-3 rounded-xl border border-slate-700 text-emerald-300"></div>
+          </div>
+          <p class="text-xs text-slate-400">En Bitcoin real los mineros buscan hashes con ~19 ceros al principio.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL -->
+  <div id="app-modal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="card-arcade max-w-md w-full p-5 space-y-3 animate-pop">
+      <h3 id="modal-title" class="text-lg font-bold text-amber-300">Aviso</h3>
+      <p id="modal-body" class="text-sm text-slate-200"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="modal-cancel" class="hidden btn-3d px-4 py-1.5 rounded-xl bg-slate-700 border border-slate-500 text-xs font-bold">Cancelar</button>
+        <button id="modal-ok" class="btn-3d btn-blue px-4 py-1.5 rounded-xl text-xs font-bold">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. MOTOR SHA-256 REAL EN JAVASCRIPT PURO
+    // =========================================================================
+    const SHA256_K = new Uint32Array([
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ]);
+
+    function sha256(str) {
+      const bytes = new TextEncoder().encode(str);
+      const len = bytes.length, bitLen = len * 8;
+      const paddedLen = Math.ceil((len + 9) / 64) * 64;
+      const padded = new Uint8Array(paddedLen);
+      padded.set(bytes);
+      padded[len] = 0x80;
+      const view = new DataView(padded.buffer);
+      view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+      view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+
+      let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+      const w = new Uint32Array(64);
+      const rotr = (n, x) => (x >>> n) | (x << (32 - n));
+
+      for (let i = 0; i < paddedLen; i += 64) {
+        for (let t = 0; t < 16; t++) w[t] = view.getUint32(i + t * 4, false);
+        for (let t = 16; t < 64; t++) {
+          const s0 = rotr(7, w[t-15]) ^ rotr(18, w[t-15]) ^ (w[t-15] >>> 3);
+          const s1 = rotr(17, w[t-2]) ^ rotr(19, w[t-2]) ^ (w[t-2] >>> 10);
+          w[t] = (w[t-16] + s0 + w[t-7] + s1) >>> 0;
+        }
+        let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+        for (let t = 0; t < 64; t++) {
+          const S1 = rotr(6,e)^rotr(11,e)^rotr(25,e);
+          const ch = (e&f)^((~e)&g);
+          const temp1 = (h + S1 + ch + SHA256_K[t] + w[t]) >>> 0;
+          const S0 = rotr(2,a)^rotr(13,a)^rotr(22,a);
+          const maj = (a&b)^(a&c)^(b&c);
+          const temp2 = (S0 + maj) >>> 0;
+          h=g;g=f;f=e;e=(d+temp1)>>>0;d=c;c=b;b=a;a=(temp1+temp2)>>>0;
+        }
+        h0=(h0+a)>>>0;h1=(h1+b)>>>0;h2=(h2+c)>>>0;h3=(h3+d)>>>0;
+        h4=(h4+e)>>>0;h5=(h5+f)>>>0;h6=(h6+g)>>>0;h7=(h7+h)>>>0;
+      }
+      return [h0,h1,h2,h3,h4,h5,h6,h7].map(v => v.toString(16).padStart(8,'0')).join('');
+    }
+
+    // =========================================================================
+    // 2. EFECTOS DE SONIDO ARCADE (WEB AUDIO API)
+    // =========================================================================
+    const SoundFX = {
+      enabled: true, ctx: null,
+      init() {
+        if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(()=>{});
+      },
+      tone(freq, dur, type='triangle', vol=0.1) {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = type; o.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          g.gain.setValueAtTime(vol, this.ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+          o.connect(g); g.connect(this.ctx.destination);
+          o.start(); o.stop(this.ctx.currentTime + dur);
+        } catch(e){}
+      },
+      click() { this.tone(540, 0.05, 'triangle', 0.07); },
+      coin() { this.tone(880, 0.08, 'sine', 0.11); setTimeout(()=>this.tone(1174, 0.12, 'sine', 0.11), 60); },
+      laser() { this.tone(720, 0.08, 'sawtooth', 0.06); },
+      hit() { this.tone(180, 0.14, 'square', 0.09); },
+      win() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(()=>this.tone(f, 0.15, 'triangle', 0.12), i*85));
+      },
+      fail() { this.tone(240, 0.15, 'sawtooth', 0.08); setTimeout(()=>this.tone(170, 0.22, 'sawtooth', 0.08), 120); }
+    };
+
+    // =========================================================================
+    // 3. MUNDOS Y GUÍA DEL MINERO
+    // =========================================================================
+    const WORLDS = [
+      { id: 1, name: 'El Valle del Oro Digital', shortName: 'Oro Digital', range: [1, 50], icon: '🪙', desc: 'Aprende qué es Bitcoin, los bloques, el Blockchain y los 21 millones.' },
+      { id: 2, name: 'La Fábrica SHA-256', shortName: 'SHA-256', range: [51, 100], icon: '🔐', desc: 'Atrapa huellas digitales de 64 caracteres y domina el efecto avalancha.' },
+      { id: 3, name: 'El Desafío del Nonce (PoW)', shortName: 'Nonce y PoW', range: [101, 150], icon: '⛏️', desc: 'Prueba de Trabajo: pica cristales y dispara hasta lograr ceros al inicio.' },
+      { id: 4, name: 'Taller de Máquinas Mineras', shortName: 'Máquinas Mineras', range: [151, 200], icon: '🖥️', desc: 'Evoluciona de CPU a GPU, FPGA y ASIC controlando la velocidad y el calor.' },
+      { id: 5, name: 'Recompensas, Fees y Halving', shortName: 'Halving y Fees', range: [201, 250], icon: '🎁', desc: 'Atrapa transacciones del Mempool y sobrevive a los recortes del Halving.' },
+      { id: 6, name: 'Pools de Minería en Equipo', shortName: 'Pools Mineros', range: [251, 300], icon: '🤝', desc: 'Une tu poder en equipo enviando Shares válidos y repartiendo premios.' },
+      { id: 7, name: 'Energía, Dificultad y Clima', shortName: 'Energía y Clima', range: [301, 350], icon: '⚡', desc: 'Enfría tus ASICs, ajusta la dificultad y usa energía limpia.' },
+      { id: 8, name: 'La Cumbre Satoshi (Maestría)', shortName: 'Cumbre Satoshi', range: [351, 400], icon: '👑', desc: 'Defiende la red de los ataques del 51% y vence a los jefes finales.' }
+    ];
+
+    const GUIDE_LESSONS = [
+      { title: '1. ¿Qué es Bitcoin y un Bloque?', icon: '🪙', body: 'Bitcoin es dinero digital sin bancos centrales. Las transacciones se guardan en "bloques" unidos en cadena: la Blockchain. Solo existirán 21 millones de BTC.' },
+      { title: '2. La Magia de SHA-256', icon: '🔐', body: 'SHA-256 convierte cualquier texto en una huella única de 64 caracteres (0-9 y a-f). Si cambias una sola letra, ¡todo el hash cambia! (Efecto avalancha).' },
+      { title: '3. Proof of Work (PoW) y Nonce', icon: '⛏️', body: 'Los mineros prueban millones de números llamados "Nonce" hasta que el hash SHA-256 del bloque empiece con suficientes ceros (menor que el Target).' },
+      { title: '4. Máquinas: CPU → GPU → FPGA → ASIC', icon: '🖥️', body: 'De computadoras comunes (CPU) a tarjetas gráficas (GPU), chips programables (FPGA) y ASICs especializados que calculan trillones de hashes por segundo (TH/s).' },
+      { title: '5. Recompensas, Mempool y Halving', icon: '🎁', body: 'Quien mina un bloque cobra BTC nuevos + comisiones del Mempool. Cada 210,000 bloques ocurre un Halving: 50 → 25 → 12.5 → 6.25 → 3.125 BTC.' },
+      { title: '6. Pools de Minería', icon: '🤝', body: 'En un Pool, muchos mineros trabajan juntos, envían "Shares" como prueba parcial y reparten las ganancias (PPS o PPLNS).' },
+      { title: '7. Dificultad y Refrigeración', icon: '⚡', body: 'Cada 2,016 bloques la red ajusta la dificultad para mantener 1 bloque cada ~10 min. Los ASICs necesitan ventilación o inmersión líquida para no recalentarse.' },
+      { title: '8. Seguridad y Ataque del 51%', icon: '👑', body: 'Atacar la red requiere más del 50% de toda la potencia mundial, es carísimo y ni así permite robar claves privadas ni crear más de 21 millones de BTC.' }
+    ];
+
+    // =========================================================================
+    // 4. GENERADOR DE 400 NIVELES ÚNICOS (ARCADE + ACCIÓN + DESAFÍOS)
+    // =========================================================================
+    function seededRand(seed) {
+      let x = Math.sin(seed * 9301 + 49297) * 233280;
+      return x - Math.floor(x);
+    }
+
+    function generateAll400Levels() {
+      const levels = [];
+      const kidsNames = ['Ana', 'Leo', 'Sofía', 'Mateo', 'Valentina', 'Lucas', 'Camila', 'Diego', 'Lucía', 'Tomás', 'Mia', 'Hugo', 'Elena', 'Bruno', 'Sara', 'Iker'];
+      const cities = ['Caracas', 'Madrid', 'Bogotá', 'México', 'Lima', 'Buenos Aires', 'Santiago', 'Quito', 'San José', 'Panamá', 'Montevideo', 'Valencia'];
+
+      const worldQuizBank = {
+        1: [
+          { q: '¿Cuál es el límite máximo de Bitcoins que existirán?', opts: ['21 millones de BTC', '100 millones de BTC', 'Infinitos BTC', '1 millón de BTC'], a: 0, exp: 'Solo existirán 21 millones de Bitcoins en la historia.' },
+          { q: '¿Qué es un bloque en Bitcoin?', opts: ['Una caja digital de transacciones verificadas', 'Una moneda de oro física', 'Un banco secreto', 'Un cable USB'], a: 0, exp: 'Cada bloque agrupa transacciones y se enlaza con el anterior.' },
+          { q: '¿Qué problema evita la minería al ordenar los bloques?', opts: ['El doble gasto', 'La lluvia', 'La batería baja', 'El spam de fotos'], a: 0, exp: 'Impide que alguien gaste el mismo Bitcoin dos veces.' },
+          { q: '¿Cuántos Satoshis hay en 1 Bitcoin?', opts: ['100 millones de Satoshis', '100 Satoshis', '1,000 Satoshis', '10 millones'], a: 0, exp: '1 BTC = 100,000,000 Satoshis.' }
+        ],
+        2: [
+          { q: '¿Cuántos caracteres hexadecimales tiene SIEMPRE un hash SHA-256?', opts: ['64 caracteres', '16 caracteres', '128 caracteres', '10 caracteres'], a: 0, exp: '256 bits = 64 dígitos hexadecimales (0-9 y a-f).' },
+          { q: '¿Qué ocurre si cambias 1 sola letra en la entrada de SHA-256?', opts: ['Cambia casi todo el hash (Efecto Avalancha)', 'Cambia solo la última letra', 'Sale igual', 'Se borra'], a: 0, exp: 'Un cambio minúsculo transforma por completo la huella.' },
+          { q: '¿Se puede calcular el texto original a partir de su hash SHA-256?', opts: ['No, es de una sola vía', 'Sí, leyéndolo al revés', 'Sí, dividiendo entre 2', 'Sí, con Wi-Fi'], a: 0, exp: 'SHA-256 es fácil de calcular pero imposible de revertir.' }
+        ],
+        3: [
+          { q: '¿Qué es el "Nonce" en Proof of Work?', opts: ['Un número que el minero cambia una y otra vez hasta hallar un hash válido', 'El nombre del dueño del banco', 'Un tipo de moneda falsa', 'Un ventilador'], a: 0, exp: 'Number used once: se prueba hasta que el hash cumple la meta.' },
+          { q: 'Si la red exige más ceros al principio del hash, ¿qué pasa?', opts: ['Aumenta la dificultad y requiere más intentos', 'Es más fácil minar', 'No cambia nada', 'Se apaga Bitcoin'], a: 0, exp: 'Cada cero extra multiplica por 16 los intentos promedio.' }
+        ],
+        4: [
+          { q: '¿Qué máquina especializada domina hoy la minería de Bitcoin?', opts: ['ASIC', 'CPU escolar', 'Calculadora', 'Consola retro'], a: 0, exp: 'Los chips ASIC solo calculan SHA-256, pero a velocidad extrema (TH/s).' },
+          { q: '¿Qué mide "J/TH" en una máquina ASIC?', opts: ['Eficiencia energética (Joules por Terahash)', 'Peso de la caja', 'Volumen del sonido', 'Color del cable'], a: 0, exp: 'Menor J/TH significa más potencia gastando menos electricidad.' }
+        ],
+        5: [
+          { q: '¿Cada cuántos bloques ocurre un Halving de Bitcoin?', opts: ['Cada 210,000 bloques (~4 años)', 'Cada 100 bloques', 'Cada semana', 'Cada 10 millones'], a: 0, exp: 'Cada 210,000 bloques el subsidio se parte a la mitad.' },
+          { q: '¿Cuál fue el subsidio tras el Halving de 2024?', opts: ['3.125 BTC', '50 BTC', '25 BTC', '12.5 BTC'], a: 0, exp: 'La secuencia es 50 → 25 → 12.5 → 6.25 → 3.125 BTC.' }
+        ],
+        6: [
+          { q: '¿Para qué se unen los mineros en un Pool?', opts: ['Para sumar potencia y recibir pagos constantes sin esperar años', 'Para apagar sus máquinas', 'Para evitar usar SHA-256', 'Para no usar internet'], a: 0, exp: 'El pool reparte el premio según los Shares válidos de cada uno.' },
+          { q: '¿Qué es un "Share" en un Pool?', opts: ['Una prueba parcial de trabajo que demuestra tu esfuerzo', 'Una foto del equipo', 'Un bloque inválido', 'Una multa'], a: 0, exp: 'Los Shares permiten medir cuánto trabajo aportaste al pool.' }
+        ],
+        7: [
+          { q: '¿Cada cuántos bloques se ajusta la dificultad de Bitcoin?', opts: ['Cada 2,016 bloques (~2 semanas)', 'Cada 5 bloques', 'Cada año exacto', 'Nunca'], a: 0, exp: 'Mantiene el ritmo promedio de 1 bloque cada 10 minutos.' },
+          { q: '¿Por qué es clave enfriar los ASICs (ventilación o inmersión)?', opts: ['Para evitar sobrecalentamiento y mantener máximo rendimiento', 'Para que el hash sea azul', 'Para ahorrar pantalla', 'Para cambiar el Nonce'], a: 0, exp: 'El exceso de calor daña los chips y frena el hashrate.' }
+        ],
+        8: [
+          { q: '¿Qué necesita un atacante para un Ataque del 51%?', opts: ['Controlar más de la mitad de todo el hashrate mundial', 'Tener 51 bitcoins', 'Saber CSS', 'Apagar un solo nodo'], a: 0, exp: 'Reunir >50% del hashrate global cuesta miles de millones.' },
+          { q: '¿Puede un ataque del 51% robar bitcoins de tu billetera sin tu clave?', opts: ['No, las firmas criptográficas siguen protegiendo tus monedas', 'Sí, roba todas las claves', 'Sí, cambia el límite a 99M', 'Sí, borra SHA-256'], a: 0, exp: 'Las reglas matemáticas y firmas siguen siendo inviolables.' }
+        ]
+      };
+
+      for (let id = 1; id <= 400; id++) {
+        const worldIdx = Math.floor((id - 1) / 50);
+        const world = WORLDS[worldIdx];
+        const posInWorld = ((id - 1) % 50) + 1;
+        const diffLabel = id <= 100 ? 'Inicial' : id <= 200 ? 'Intermedio' : id <= 300 ? 'Avanzado' : 'Maestro';
+        const rewardSats = 75 + Math.floor(id / 10) * 15;
+        const personA = kidsNames[(id * 3) % kidsNames.length];
+        const personB = kidsNames[(id * 7 + 5) % kidsNames.length];
+        const city = cities[(id * 5) % cities.length];
+
+        // ¡Casi todos los niveles son ARCADE jugable en Canvas!
+        // Cada 10 niveles: Batalla de Jefe (boss_51)
+        let mechanic = 'cave_miner';
+        if (id % 10 === 0) {
+          mechanic = 'boss_51';
+        } else {
+          const cycle = posInWorld % 6;
+          if (world.id === 1) {
+            mechanic = cycle === 1 ? 'cave_miner' : cycle === 2 ? 'mempool_catcher' : cycle === 3 ? 'quiz' : cycle === 4 ? 'cave_miner' : cycle === 5 ? 'sequence' : 'hash_shooter';
+          } else if (world.id === 2) {
+            mechanic = cycle === 1 ? 'hash_shooter' : cycle === 2 ? 'cave_miner' : cycle === 3 ? 'avalanche' : cycle === 4 ? 'hash_shooter' : cycle === 5 ? 'quiz' : 'asic_turbo';
+          } else if (world.id === 3) {
+            mechanic = cycle === 1 ? 'cave_miner' : cycle === 2 ? 'nonce_mine' : cycle === 3 ? 'hash_shooter' : cycle === 4 ? 'asic_turbo' : cycle === 5 ? 'quiz' : 'nonce_mine';
+          } else if (world.id === 4) {
+            mechanic = cycle === 1 ? 'asic_turbo' : cycle === 2 ? 'rig_builder' : cycle === 3 ? 'cave_miner' : cycle === 4 ? 'asic_turbo' : cycle === 5 ? 'sequence' : 'quiz';
+          } else if (world.id === 5) {
+            mechanic = cycle === 1 ? 'mempool_catcher' : cycle === 2 ? 'hash_shooter' : cycle === 3 ? 'mempool_pack' : cycle === 4 ? 'mempool_catcher' : cycle === 5 ? 'halving_calc' : 'quiz';
+          } else if (world.id === 6) {
+            mechanic = cycle === 1 ? 'hash_shooter' : cycle === 2 ? 'mempool_catcher' : cycle === 3 ? 'pool_math' : cycle === 4 ? 'asic_turbo' : cycle === 5 ? 'cave_miner' : 'quiz';
+          } else if (world.id === 7) {
+            mechanic = cycle === 1 ? 'asic_turbo' : cycle === 2 ? 'cave_miner' : cycle === 3 ? 'profit_calc' : cycle === 4 ? 'asic_turbo' : cycle === 5 ? 'hash_shooter' : 'quiz';
+          } else {
+            mechanic = cycle === 1 ? 'hash_shooter' : cycle === 2 ? 'cave_miner' : cycle === 3 ? 'asic_turbo' : cycle === 4 ? 'nonce_mine' : cycle === 5 ? 'mempool_catcher' : 'quiz';
+          }
+        }
+
+        const level = {
+          id, worldId: world.id, worldName: world.name, diffLabel, rewardSats, mechanic,
+          title: '', prompt: '', hint: '', explanation: '', data: {}
+        };
+
+        if (mechanic === 'cave_miner') {
+          const targetCoins = 4 + (id % 4);
+          const enemies = Math.min(4, 1 + Math.floor(id / 90));
+          level.title = `Caverna PoW #${id}: Cristales de ${city}`;
+          level.prompt = `[Misión #${id} en ${city}] ¡Mueve a BitBot (◀ ▶ y Saltar) para recoger ${targetCoins} bloques dorados con "0" válido esquivando Bichos del Doble Gasto!`;
+          level.hint = `Salta sobre las plataformas o usa los botones táctiles debajo de la pantalla.`;
+          level.explanation = `¡Bloque excavado! Recogiste los ${targetCoins} cristales válidos evitando el doble gasto.`;
+          level.data = { targetCoins, enemies, speed: 1.5 + (id % 5) * 0.25 };
+        }
+        else if (mechanic === 'hash_shooter') {
+          const zeros = id <= 150 ? 1 : 2;
+          const goalHits = 4 + (id % 3);
+          level.title = `Cazador SHA-256 #${id} (${city})`;
+          level.prompt = `[Misión #${id} en ${city}] ¡Pilota la nave de BitBot y dispara (Espacio / 🚀) a los meteoritos cuyo Hash empiece con "${'0'.repeat(zeros)}" (${goalHits} aciertos)!`;
+          level.hint = `Mira el código encima de cada meteorito: dispara a los verdes que empiezan con ${'0'.repeat(zeros)}.`;
+          level.explanation = `¡Puntería de minero! Filtraste los hashes válidos que cumplen el Target.`;
+          level.data = { zeros, goalHits, fallSpeed: 1.2 + Math.min(1.6, id / 220) };
+        }
+        else if (mechanic === 'mempool_catcher') {
+          const goalSats = 300 + (id % 5) * 100;
+          level.title = `Vagoneta Mempool #${id} (${personA})`;
+          level.prompt = `[Misión #${id} en ${city}] ¡Mueve la vagoneta de ${personA} para atrapar monedas de comisiones hasta juntar ${goalSats} sats y esquiva los virus rojos!`;
+          level.hint = `Las monedas doradas suman +100 sats; las piedras rojas restan una vida.`;
+          level.explanation = `¡Vagoneta llena! Priorizaste las mejores comisiones del Mempool.`;
+          level.data = { goalSats, speed: 1.6 + Math.min(1.8, id / 200) };
+        }
+        else if (mechanic === 'asic_turbo') {
+          const targetHashes = 12 + (id % 8);
+          const heatRate = 1.1 + Math.min(1.5, id / 240);
+          level.title = `Reactor ASIC Turbo #${id}`;
+          level.prompt = `[Misión #${id} · ${personA}] ¡Haz clic rápido en las chispas ⚡ del ASIC para minar ${targetHashes} hashes y pulsa "❄️ Enfriar" antes de que llegue al rojo!`;
+          level.hint = `Alterna entre atrapar chispas ⚡ y presionar el botón de ventilación ❄️ cuando el termómetro suba.`;
+          level.explanation = `¡Máquina bajo control! Minaste a máxima velocidad manteniendo el ASIC frío.`;
+          level.data = { targetHashes, heatRate };
+        }
+        else if (mechanic === 'boss_51') {
+          const bosses = ['El Monstruo del Doble Gasto', 'El Saboteador de Hashes', 'El Rey del Calor', 'El Hacker del 51%'];
+          const bossName = bosses[(id / 10) % bosses.length | 0];
+          const bossHp = 5 + Math.min(5, Math.floor(id / 80));
+          level.title = `⚔️ JEFE #${id}: ${bossName}`;
+          level.prompt = `[Jefe #${id} en ${city}] ¡Dispara rayos mineros (Espacio / ⚡ Atacar) a ${bossName} y esquiva sus ataques rojos hasta dejar su vida en 0!`;
+          level.hint = `Muévete con ◀ ▶ y dispara cuando el Jefe esté arriba de ti.`;
+          level.explanation = `¡VICTORIA ÉPICA! Derrotaste a ${bossName} y protegiste la red Bitcoin.`;
+          level.data = { bossName, bossHp, bossSpeed: 2.0 + Math.min(2.0, id / 150) };
+        }
+        else if (mechanic === 'nonce_mine') {
+          const zeros = id <= 130 ? 1 : 2;
+          const blockNum = 100000 + id * 137;
+          const payload = `Bloque#${blockNum}|${personA}->${personB}|${city}|L${id}`;
+          let firstValidNonce = 0;
+          const prefix = '0'.repeat(zeros);
+          while (firstValidNonce < 5000) {
+            if (sha256(`${payload}|Nonce:${firstValidNonce}`).startsWith(prefix)) break;
+            firstValidNonce++;
+          }
+          level.title = `Mina el Bloque #${blockNum} (${city})`;
+          level.prompt = `[Bloque #${blockNum} en ${city}] Encuentra un Nonce real cuyo hash SHA-256 empiece con "${prefix}".`;
+          level.hint = `Usa "Auto-Minar" o prueba cerca de ${Math.max(0, firstValidNonce - 2)}.`;
+          level.explanation = `¡Bloque sellado con Nonce = ${firstValidNonce}!`;
+          level.data = { payload, zeros, firstValidNonce };
+        }
+        else if (mechanic === 'avalanche') {
+          const baseText = `${personA} envia ${(id % 7) + 1} BTC a ${personB} en ${city} [Ref:${id}]`;
+          const modText = `${personA} envia ${(id % 7) + 1} btc a ${personB} en ${city} [Ref:${id}]`;
+          level.title = `Efecto Avalancha #${id}: ${personA}`;
+          level.prompt = `Prueba #${id} (${personA} en ${city}): compara ambos textos (solo cambia "BTC" a "btc"). ¿Qué pasa con sus hashes SHA-256?`;
+          level.hint = `Observa que casi ninguno de los 64 caracteres coincide.`;
+          level.explanation = `¡Exacto! El efecto avalancha cambia toda la huella ante un cambio mínimo.`;
+          level.data = {
+            baseText, modText, h1: sha256(baseText), h2: sha256(modText),
+            options: ['Cambian casi todos los 64 caracteres por completo', 'Solo cambia la última letra', 'Salen idénticos', 'Se acorta el hash'],
+            correct: 0
+          };
+        }
+        else if (mechanic === 'sequence') {
+          const seqs = [
+            { t: `Ordena el Bloque #${id}`, p: `[Misión #${id} en ${city}] Ordena cómo se mina un bloque:`, s: ['1. Transacciones van al Mempool', '2. Minero arma bloque candidato', '3. Prueba Nonces con SHA-256', '4. Hash < Target y cobra BTC'] },
+            { t: `Evolución Hardware #${id}`, p: `[Misión #${id} en ${city}] Ordena de menor a mayor potencia:`, s: ['CPU (Computadora común)', 'GPU (Tarjeta gráfica)', 'FPGA (Chip programable)', 'ASIC (Chip SHA-256)'] },
+            { t: `Ruta del Halving #${id}`, p: `[Misión #${id} en ${city}] Ordena las recompensas históricas:`, s: ['50 BTC (2009)', '25 BTC (2012)', '12.5 BTC (2016)', '6.25 → 3.125 BTC (2020-2024)'] }
+          ];
+          const ch = seqs[id % seqs.length];
+          level.title = ch.t; level.prompt = ch.p;
+          level.hint = `Piensa en el orden cronológico o de causa y efecto.`;
+          level.explanation = `¡Secuencia perfecta!`;
+          level.data = { steps: ch.s };
+        }
+        else if (mechanic === 'rig_builder') {
+          const targetTH = 50 + posInWorld * 5;
+          const budget = 1100 + posInWorld * 75;
+          const machines = [
+            { id: 'cpu', name: 'CPU Escolar', th: 0.001, cost: 200, icon: '💻' },
+            { id: 'gpu', name: 'GPU Gamer', th: 0.05, cost: 450, icon: '🎮' },
+            { id: 'fpga', name: 'FPGA Lab', th: 2, cost: 600, icon: '🔌' },
+            { id: 'asic', name: 'ASIC S19', th: 100, cost: 1100, icon: '🏭' }
+          ];
+          level.title = `Equipa la Granja #${id} (${personA})`;
+          level.prompt = `${personA} necesita al menos ${targetTH} TH/s con presupuesto máximo de $${budget}.`;
+          level.hint = `Los ASIC alcanzan 100 TH/s cada uno.`;
+          level.explanation = `¡Granja armada con máxima potencia!`;
+          level.data = { targetTH, budget, machines };
+        }
+        else if (mechanic === 'mempool_pack') {
+          const capVB = 400;
+          const txs = [
+            { id: 'tx1', from: personA, vb: 150, fee: 900 + (id % 5) * 100 },
+            { id: 'tx2', from: personB, vb: 150, fee: 750 + (id % 4) * 80 },
+            { id: 'tx3', from: 'Sofía', vb: 100, fee: 600 + (id % 3) * 90 },
+            { id: 'tx4', from: 'Mateo', vb: 250, fee: 300 },
+            { id: 'tx5', from: 'Lucas', vb: 200, fee: 250 }
+          ];
+          const bestFee = txs[0].fee + txs[1].fee + txs[2].fee;
+          level.title = `Empacador Mempool #${id}`;
+          level.prompt = `Bloque #${200000 + id} (${city}): caben ${capVB} vB. Suma al menos ${bestFee - 100} sats sin pasarte.`;
+          level.hint = `Elige las transacciones que pagan más por cada vByte.`;
+          level.explanation = `¡Bloque empaquetado al máximo valor!`;
+          level.data = { capVB, minFee: bestFee - 100, txs };
+        }
+        else if (mechanic === 'halving_calc') {
+          const eras = [{ y: 2012, b: 50, a: 25 }, { y: 2016, b: 25, a: 12.5 }, { y: 2020, b: 12.5, a: 6.25 }, { y: 2024, b: 6.25, a: 3.125 }];
+          const e = eras[id % 4];
+          const fees = ((id % 5) + 1) * 0.25;
+          const total = e.a + fees;
+          level.title = `Duelo Halving (${e.y}) #${id}`;
+          level.prompt = `Tras el Halving de ${e.y} (antes ${e.b} BTC), ${personA} mina un bloque con ${fees} BTC en fees. ¿Total ganado?`;
+          level.hint = `Divide ${e.b} entre 2 y suma ${fees}.`;
+          level.explanation = `Nuevo subsidio (${e.a} BTC) + ${fees} BTC = ${total} BTC.`;
+          const opts = [total, e.b + fees, e.a, Number((total + 1.5).toFixed(3))];
+          const shift = id % 4;
+          const rotated = opts.map((_, i) => opts[(i + shift) % 4]);
+          level.data = { options: rotated.map(v => `${v} BTC`), correct: rotated.indexOf(total) };
+        }
+        else if (mechanic === 'pool_math') {
+          const pct = [10, 20, 25, 40, 50][id % 5];
+          const blockReward = [3.125, 6.25, 12.5][id % 3];
+          const net = Number(((blockReward * pct) / 100).toFixed(4));
+          level.title = `Duelo Pool "${city}Pool" #${id}`;
+          level.prompt = `${personA} aporta el ${pct}% del hashrate en ${city}Pool y ganan un bloque de ${blockReward} BTC (0% comisión). ¿Cuánto cobra ${personA}?`;
+          level.hint = `Calcula el ${pct}% de ${blockReward} BTC.`;
+          level.explanation = `${pct}% de ${blockReward} BTC = ${net} BTC.`;
+          const opts = [net, Number((net*2).toFixed(4)), Number((net*0.5).toFixed(4)), Number((blockReward-net).toFixed(4))];
+          const shift = id % 4;
+          const rotated = opts.map((_, i) => opts[(i + shift) % 4]);
+          level.data = { options: rotated.map(v => `${v} BTC`), correct: rotated.indexOf(net) };
+        }
+        else if (mechanic === 'profit_calc') {
+          const rev = 20 + (id % 8) * 10;
+          const kwh = 100 + (id % 5) * 50;
+          const p = [0.05, 0.08, 0.10, 0.12][id % 4];
+          const cost = Number((kwh * p).toFixed(2));
+          const profit = Number((rev - cost).toFixed(2));
+          level.title = `Duelo Energía de ${personB} #${id}`;
+          level.prompt = `En ${city}, la granja produjo $${rev} y gastó ${kwh} kWh a $${p.toFixed(2)}/kWh. ¿Ganancia neta?`;
+          level.hint = `Multiplica ${kwh} × ${p.toFixed(2)} y réstalo de $${rev}.`;
+          level.explanation = `$${rev} − $${cost.toFixed(2)} = $${profit.toFixed(2)}.`;
+          const opts = [profit, rev + cost, Number((profit + 12).toFixed(2)), Number((rev - kwh * 0.01).toFixed(2))];
+          const shift = id % 4;
+          const rotated = opts.map((_, i) => opts[(i + shift) % 4]);
+          level.data = { options: rotated.map(v => `$${Number(v).toFixed(2)}`), correct: rotated.indexOf(profit) };
+        }
+        else {
+          const bank = worldQuizBank[world.id];
+          const baseQ = bank[(id - 1) % bank.length];
+          level.title = `Duelo ${world.icon} #${id}: ${world.shortName}`;
+          level.prompt = `[Reto #${id} en ${city} con ${personA}] ${baseQ.q}`;
+          level.hint = `Consulta la Guía del Mundo ${world.id}.`;
+          level.explanation = baseQ.exp;
+          const shift = id % baseQ.opts.length;
+          const rotated = baseQ.opts.map((_, i) => baseQ.opts[(i + shift) % baseQ.opts.length]);
+          level.data = { options: rotated, correct: rotated.indexOf(baseQ.opts[baseQ.a]) };
+        }
+
+        levels.push(level);
+      }
+      return levels;
+    }
+
+    const LEVELS = generateAll400Levels();
+    window.LEVELS = LEVELS;
+    window.sha256 = sha256;
+
+    // =========================================================================
+    // 5. ESTADO Y PERSISTENCIA
+    // =========================================================================
+    const STORAGE_KEY = 'bitbot_miner_arcade_400_v2';
+    let state = { currentLevel: 1, maxUnlocked: 1, completed: {}, sats: 0, streak: 0, explorerMode: false, activeWorldTab: 1 };
+    let hearts = 3;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = { ...state, ...JSON.parse(raw) };
+      } catch (e) {}
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    const els = {
+      viewPlay: document.getElementById('view-play'),
+      viewMap: document.getElementById('view-map'),
+      viewGuide: document.getElementById('view-guide'),
+      viewLab: document.getElementById('view-lab'),
+      statSats: document.getElementById('stat-sats'),
+      statCompleted: document.getElementById('stat-completed'),
+      hudHearts: document.getElementById('hud-hearts'),
+      headerSubtitle: document.getElementById('header-world-subtitle'),
+      globalBar: document.getElementById('global-progress-bar'),
+      globalPct: document.getElementById('global-progress-pct'),
+      badgeWorld: document.getElementById('badge-world'),
+      badgeMechanic: document.getElementById('badge-mechanic'),
+      botSpeech: document.getElementById('bot-speech'),
+      hintBox: document.getElementById('hint-box'),
+      stationTier: document.getElementById('station-tier'),
+      stationLevel: document.getElementById('station-level'),
+      stationStreak: document.getElementById('station-streak'),
+      levelPill: document.getElementById('level-number-pill'),
+      diffPill: document.getElementById('level-difficulty-pill'),
+      levelTitle: document.getElementById('level-title'),
+      levelPrompt: document.getElementById('level-prompt'),
+      levelStage: document.getElementById('level-stage'),
+      feedback: document.getElementById('level-feedback'),
+      feedbackIcon: document.getElementById('feedback-icon'),
+      feedbackTitle: document.getElementById('feedback-title'),
+      feedbackText: document.getElementById('feedback-text'),
+      btnRetry: document.getElementById('btn-retry-level'),
+      btnContinue: document.getElementById('btn-continue-level'),
+      worldTabs: document.getElementById('world-tabs'),
+      levelGrid: document.getElementById('level-grid')
+    };
+
+    // =========================================================================
+    // 6. MOTOR ARCADE CANVAS (60 FPS + CONTROLES TECLADO Y TÁCTIL)
+    // =========================================================================
+    let activeRAF = null;
+    let activeInterval = null;
+    const keys = { left: false, right: false, up: false, action: false };
+
+    function stopArcadeLoop() {
+      if (activeRAF) { cancelAnimationFrame(activeRAF); activeRAF = null; }
+      if (activeInterval) { clearInterval(activeInterval); activeInterval = null; }
+      keys.left = keys.right = keys.up = keys.action = false;
+    }
+
+    function updateHeartsUI() {
+      els.hudHearts.textContent = '❤️'.repeat(Math.max(0, hearts)) + '🖤'.repeat(Math.max(0, 3 - hearts));
+    }
+
+    function updateStatsUI() {
+      const done = Object.keys(state.completed).length;
+      const pct = Math.round((done / 400) * 100);
+      els.statSats.textContent = state.sats.toLocaleString();
+      els.statCompleted.textContent = done;
+      els.globalBar.style.width = `${Math.max(0.5, pct)}%`;
+      els.globalPct.textContent = `${pct}%`;
+      els.stationLevel.textContent = `${state.currentLevel} / 400`;
+      els.stationStreak.textContent = `${state.streak} 🔥`;
+      let tier = 'Aprendiz CPU';
+      if (done >= 350) tier = 'Leyenda Satoshi 👑';
+      else if (done >= 250) tier = 'Capitán de Pool 🤝';
+      else if (done >= 150) tier = 'Maestro ASIC 🏭';
+      else if (done >= 50) tier = 'Cazador SHA-256 🔐';
+      els.stationTier.textContent = tier;
+      updateHeartsUI();
+    }
+
+    function completeLevel(isWin, customMsg = null) {
+      stopArcadeLoop();
+      const lvl = LEVELS[state.currentLevel - 1];
+      els.feedback.classList.remove('hidden', 'bg-emerald-950/90', 'border-emerald-400', 'bg-rose-950/90', 'border-rose-400');
+
+      if (isWin) {
+        SoundFX.win();
+        const first = !state.completed[lvl.id];
+        state.completed[lvl.id] = true;
+        if (first) { state.sats += lvl.rewardSats; state.streak += 1; }
+        if (lvl.id >= state.maxUnlocked && lvl.id < 400) state.maxUnlocked = lvl.id + 1;
+        saveState();
+        updateStatsUI();
+
+        els.feedback.classList.add('bg-emerald-950/90', 'border-emerald-400');
+        els.feedbackIcon.textContent = '🏆';
+        els.feedbackTitle.textContent = first ? `¡BLOQUE MINADO! +${lvl.rewardSats} Sats` : `¡Nivel ${lvl.id} superado!`;
+        els.feedbackTitle.className = 'font-bold text-base text-emerald-300';
+        els.feedbackText.textContent = customMsg || lvl.explanation;
+        els.feedbackText.className = 'text-sm mt-1 text-emerald-100';
+        els.btnRetry.classList.add('hidden');
+        els.btnContinue.classList.toggle('hidden', lvl.id >= 400);
+        els.botSpeech.textContent = lvl.id === 400 ? '¡ERES UNA LEYENDA DE BITCOIN! ¡400/400!' : '¡Boom! ¡Bloque sellado en la cadena!';
+      } else {
+        SoundFX.fail();
+        state.streak = 0;
+        saveState();
+        updateStatsUI();
+
+        els.feedback.classList.add('bg-rose-950/90', 'border-rose-400');
+        els.feedbackIcon.textContent = '💥';
+        els.feedbackTitle.textContent = '¡Te quedaste sin corazones!';
+        els.feedbackTitle.className = 'font-bold text-base text-rose-300';
+        els.feedbackText.textContent = customMsg || 'Esquiva los obstáculos rojos y vuelve a intentarlo.';
+        els.feedbackText.className = 'text-sm mt-1 text-rose-100';
+        els.btnRetry.classList.remove('hidden');
+        els.btnContinue.classList.add('hidden');
+        els.botSpeech.textContent = '¡Casi lo logras! Pulsa Reintentar para volver al juego.';
+      }
+    }
+
+    function mountArcadeCanvas(controlsConfig) {
+      els.levelStage.innerHTML = `
+        <div class="relative bg-slate-950 rounded-2xl border-2 border-slate-600 overflow-hidden shadow-inner">
+          <canvas id="arcade-canvas" width="640" height="320" class="w-full h-auto block"></canvas>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex gap-2">
+            <button id="pad-left" class="btn-3d px-4 py-2.5 rounded-xl bg-slate-700 border-2 border-slate-500 font-bold text-base">◀</button>
+            <button id="pad-right" class="btn-3d px-4 py-2.5 rounded-xl bg-slate-700 border-2 border-slate-500 font-bold text-base">▶</button>
+          </div>
+          <div class="text-[11px] text-slate-400 hidden sm:block">${controlsConfig.hintText}</div>
+          <button id="pad-action" class="btn-3d btn-orange px-5 py-2.5 rounded-xl font-bold text-sm">${controlsConfig.actionLabel}</button>
+        </div>
+      `;
+
+      const bindHold = (id, keyName) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const on = (e) => { e.preventDefault(); keys[keyName] = true; };
+        const off = (e) => { e.preventDefault(); keys[keyName] = false; };
+        el.addEventListener('mousedown', on); el.addEventListener('mouseup', off); el.addEventListener('mouseleave', off);
+        el.addEventListener('touchstart', on, { passive: false }); el.addEventListener('touchend', off);
+      };
+      bindHold('pad-left', 'left');
+      bindHold('pad-right', 'right');
+      bindHold('pad-action', 'action');
+
+      return document.getElementById('arcade-canvas');
+    }
+
+    // =========================================================================
+    // 7. IMPLEMENTACIÓN DE LOS 5 MODOS ARCADE EN CANVAS
+    // =========================================================================
+    function startCaveMiner(lvl) {
+      const canvas = mountArcadeCanvas({ hintText: 'Teclado: ◀ ▶ y Espacio/▲ para saltar', actionLabel: '⬆️ Saltar' });
+      const ctx = canvas.getContext('2d');
+      const W = 640, H = 320;
+      const player = { x: 60, y: 240, w: 32, h: 36, vx: 0, vy: 0, grounded: false };
+      const platforms = [
+        { x: 0, y: 288, w: 640, h: 32 },
+        { x: 90, y: 215, w: 130, h: 14 },
+        { x: 260, y: 165, w: 130, h: 14 },
+        { x: 430, y: 215, w: 130, h: 14 },
+        { x: 160, y: 105, w: 110, h: 14 },
+        { x: 380, y: 105, w: 110, h: 14 }
+      ];
+      let collected = 0;
+      const target = lvl.data.targetCoins;
+      const particles = [];
+
+      const spawnCoin = () => {
+        const p = platforms[Math.floor(Math.random() * platforms.length)];
+        return { x: p.x + 20 + Math.random() * Math.max(20, p.w - 40), y: p.y - 22, r: 12 };
+      };
+      let coins = [spawnCoin(), spawnCoin(), spawnCoin()];
+      const enemies = Array.from({ length: lvl.data.enemies }, (_, i) => ({
+        x: 200 + i * 130, y: 262, r: 14, vx: (i % 2 === 0 ? 1 : -1) * lvl.data.speed
+      }));
+      let invuln = 0;
+
+      function loop() {
+        // Physics
+        player.vx = (keys.right ? 4.2 : 0) - (keys.left ? 4.2 : 0);
+        if ((keys.up || keys.action) && player.grounded) {
+          player.vy = -10.5;
+          player.grounded = false;
+          SoundFX.click();
+        }
+        player.vy += 0.48;
+        player.x = Math.max(8, Math.min(W - player.w - 8, player.x + player.vx));
+        player.y += player.vy;
+        player.grounded = false;
+
+        platforms.forEach(p => {
+          if (player.vy >= 0 && player.x + player.w > p.x && player.x < p.x + p.w &&
+              player.y + player.h >= p.y && player.y + player.h <= p.y + 18) {
+            player.y = p.y - player.h;
+            player.vy = 0;
+            player.grounded = true;
+          }
+        });
+
+        // Coins
+        coins.forEach((c, idx) => {
+          const dx = (player.x + player.w / 2) - c.x, dy = (player.y + player.h / 2) - c.y;
+          if (Math.hypot(dx, dy) < 26) {
+            SoundFX.coin();
+            collected++;
+            for (let k = 0; k < 8; k++) particles.push({ x: c.x, y: c.y, vx: (Math.random()-0.5)*5, vy: (Math.random()-0.5)*5, life: 20, color: '#fbbf24' });
+            coins[idx] = spawnCoin();
+          }
+        });
+
+        // Enemies
+        if (invuln > 0) invuln--;
+        enemies.forEach(en => {
+          en.x += en.vx;
+          if (en.x < 20 || en.x > W - 20) en.vx *= -1;
+          const dx = (player.x + player.w / 2) - en.x, dy = (player.y + player.h / 2) - en.y;
+          if (invuln === 0 && Math.hypot(dx, dy) < 24) {
+            SoundFX.hit();
+            hearts--; updateHeartsUI();
+            invuln = 55;
+            if (hearts <= 0) { completeLevel(false, 'Un Bicho del Doble Gasto te atrapó 3 veces.'); return; }
+          }
+        });
+
+        // Draw
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, W, H);
+
+        // Background cave rocks
+        ctx.fillStyle = '#1e293b';
+        for (let i = 0; i < 8; i++) ctx.fillRect(i * 90, 20 + (i % 3) * 15, 45, 25);
+
+        // Platforms
+        platforms.forEach((p, idx) => {
+          ctx.fillStyle = idx === 0 ? '#334155' : '#475569';
+          ctx.fillRect(p.x, p.y, p.w, p.h);
+          ctx.fillStyle = '#64748b';
+          ctx.fillRect(p.x, p.y, p.w, 4);
+        });
+
+        // Coins (Cristales 0)
+        coins.forEach(c => {
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = '#0f172a'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center';
+          ctx.fillText('0', c.x, c.y + 4);
+        });
+
+        // Enemies
+        enemies.forEach(en => {
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath(); ctx.arc(en.x, en.y, en.r, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('👾', en.x, en.y + 5);
+        });
+
+        // Player BitBot
+        if (invuln % 6 < 3) {
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(player.x, player.y + 10, player.w, player.h - 10);
+          ctx.fillStyle = '#facc15'; // casco
+          ctx.fillRect(player.x - 2, player.y, player.w + 4, 12);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(player.x + 6, player.y + 16, 20, 10);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(player.x + 9, player.y + 19, 4, 4);
+          ctx.fillRect(player.x + 19, player.y + 19, 4, 4);
+        }
+
+        // Particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx; pt.y += pt.vy; pt.life--;
+          ctx.fillStyle = pt.color;
+          ctx.fillRect(pt.x, pt.y, 4, 4);
+          if (pt.life <= 0) particles.splice(i, 1);
+        }
+
+        // HUD Canvas
+        ctx.fillStyle = 'rgba(15,23,42,0.8)';
+        ctx.fillRect(10, 10, 195, 28);
+        ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText(`⛏️ Cristales "0": ${collected} / ${target}`, 20, 29);
+
+        if (collected >= target) { completeLevel(true); return; }
+        if (hearts > 0) activeRAF = requestAnimationFrame(loop);
+      }
+      activeRAF = requestAnimationFrame(loop);
+    }
+
+    function startHashShooter(lvl) {
+      const canvas = mountArcadeCanvas({ hintText: 'Teclado: ◀ ▶ para mover y Espacio para disparar', actionLabel: '🚀 Disparar' });
+      const ctx = canvas.getContext('2d');
+      const W = 640, H = 320;
+      const ship = { x: W / 2 - 20, y: H - 44, w: 40, h: 28 };
+      const bullets = [];
+      const meteors = [];
+      let hits = 0, cooldown = 0, frame = 0;
+      const prefix = '0'.repeat(lvl.data.zeros);
+
+      function spawnMeteor() {
+        const isGood = Math.random() < 0.55;
+        const fakeHex = (isGood ? prefix : ['a','f','9','c'][Math.floor(Math.random()*4)]) +
+                        Math.random().toString(16).slice(2, 6);
+        meteors.push({ x: 40 + Math.random() * (W - 80), y: -20, r: 22, vy: lvl.data.fallSpeed, label: fakeHex, isGood });
+      }
+      spawnMeteor();
+
+      function loop() {
+        frame++;
+        if (frame % 55 === 0 && meteors.length < 6) spawnMeteor();
+        ship.x = Math.max(10, Math.min(W - ship.w - 10, ship.x + ((keys.right ? 5.2 : 0) - (keys.left ? 5.2 : 0))));
+        if (cooldown > 0) cooldown--;
+        if ((keys.action || keys.up) && cooldown === 0) {
+          SoundFX.laser();
+          bullets.push({ x: ship.x + ship.w / 2, y: ship.y, vy: -8 });
+          cooldown = 14;
+        }
+
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          bullets[i].y += bullets[i].vy;
+          if (bullets[i].y < -10) bullets.splice(i, 1);
+        }
+
+        for (let mIdx = meteors.length - 1; mIdx >= 0; mIdx--) {
+          const m = meteors[mIdx];
+          m.y += m.vy;
+          // Hit by bullet
+          let destroyed = false;
+          for (let bIdx = bullets.length - 1; bIdx >= 0; bIdx--) {
+            if (Math.hypot(bullets[bIdx].x - m.x, bullets[bIdx].y - m.y) < m.r + 6) {
+              bullets.splice(bIdx, 1);
+              destroyed = true;
+              if (m.isGood) { SoundFX.coin(); hits++; }
+              else { SoundFX.hit(); hearts--; updateHeartsUI(); }
+              break;
+            }
+          }
+          if (destroyed) { meteors.splice(mIdx, 1); continue; }
+          if (m.y > H + 20) meteors.splice(mIdx, 1);
+        }
+
+        if (hearts <= 0) { completeLevel(false, 'Disparaste a hashes inválidos que no cumplían el Target.'); return; }
+
+        ctx.fillStyle = '#020617'; ctx.fillRect(0, 0, W, H);
+        // Stars
+        ctx.fillStyle = '#475569';
+        for (let s = 0; s < 20; s++) ctx.fillRect((s * 73) % W, (s * 41 + frame) % H, 2, 2);
+
+        // Bullets
+        ctx.fillStyle = '#38bdf8';
+        bullets.forEach(b => ctx.fillRect(b.x - 2, b.y, 4, 12));
+
+        // Meteors
+        meteors.forEach(m => {
+          ctx.fillStyle = m.isGood ? '#15803d' : '#b91c1c';
+          ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = m.isGood ? '#4ade80' : '#f87171'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+          ctx.fillText(m.label, m.x, m.y + 4);
+        });
+
+        // Ship
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.moveTo(ship.x + ship.w/2, ship.y);
+        ctx.lineTo(ship.x + ship.w, ship.y + ship.h);
+        ctx.lineTo(ship.x, ship.y + ship.h);
+        ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(10, 10, 230, 28);
+        ctx.fillStyle = '#4ade80'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText(`🎯 Hashes "${prefix}..." : ${hits} / ${lvl.data.goalHits}`, 18, 29);
+
+        if (hits >= lvl.data.goalHits) { completeLevel(true); return; }
+        activeRAF = requestAnimationFrame(loop);
+      }
+      activeRAF = requestAnimationFrame(loop);
+    }
+
+    function startMempoolCatcher(lvl) {
+      const canvas = mountArcadeCanvas({ hintText: 'Teclado: ◀ ▶ para mover la vagoneta', actionLabel: '⚡ Turbo' });
+      const ctx = canvas.getContext('2d');
+      const W = 640, H = 320;
+      const cart = { x: W/2 - 35, y: H - 42, w: 72, h: 28 };
+      const drops = [];
+      let sats = 0, frame = 0;
+
+      function loop() {
+        frame++;
+        const spd = keys.action ? 7.5 : 5.0;
+        cart.x = Math.max(8, Math.min(W - cart.w - 8, cart.x + ((keys.right ? spd : 0) - (keys.left ? spd : 0))));
+        if (frame % 32 === 0) {
+          const isCoin = Math.random() < 0.7;
+          drops.push({ x: 30 + Math.random() * (W - 60), y: -15, r: 15, vy: lvl.data.speed + Math.random(), isCoin });
+        }
+
+        for (let i = drops.length - 1; i >= 0; i--) {
+          const d = drops[i];
+          d.y += d.vy;
+          if (d.y + d.r >= cart.y && d.x >= cart.x - 10 && d.x <= cart.x + cart.w + 10 && d.y <= cart.y + cart.h) {
+            drops.splice(i, 1);
+            if (d.isCoin) { SoundFX.coin(); sats += 100; }
+            else { SoundFX.hit(); hearts--; updateHeartsUI(); }
+            continue;
+          }
+          if (d.y > H + 20) drops.splice(i, 1);
+        }
+
+        if (hearts <= 0) { completeLevel(false, 'Entraron demasiados virus en tu bloque.'); return; }
+
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, W, H);
+        // Rails
+        ctx.fillStyle = '#334155'; ctx.fillRect(0, H - 14, W, 6);
+
+        drops.forEach(d => {
+          ctx.fillStyle = d.isCoin ? '#f59e0b' : '#dc2626';
+          ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.font = '15px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(d.isCoin ? '₿' : '🦠', d.x, d.y + 5);
+        });
+
+        // Cart
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(cart.x, cart.y, cart.w, cart.h);
+        ctx.fillStyle = '#0284c7'; ctx.fillRect(cart.x + 6, cart.y + 6, cart.w - 12, cart.h - 12);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath(); ctx.arc(cart.x + 14, cart.y + cart.h, 7, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cart.x + cart.w - 14, cart.y + cart.h, 7, 0, Math.PI*2); ctx.fill();
+
+        ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(10, 10, 220, 28);
+        ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText(`💰 Comisiones: ${sats} / ${lvl.data.goalSats} sats`, 18, 29);
+
+        if (sats >= lvl.data.goalSats) { completeLevel(true); return; }
+        activeRAF = requestAnimationFrame(loop);
+      }
+      activeRAF = requestAnimationFrame(loop);
+    }
+
+    function startAsicTurbo(lvl) {
+      els.levelStage.innerHTML = `
+        <div class="bg-slate-950 p-4 rounded-2xl border-2 border-slate-600 space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-slate-900 p-3 rounded-xl border border-slate-700">
+              <div class="text-xs text-slate-400">Hashes Minados</div>
+              <div id="asic-prog-txt" class="text-xl font-bold text-emerald-400">0 / ${lvl.data.targetHashes}</div>
+            </div>
+            <div class="bg-slate-900 p-3 rounded-xl border border-slate-700">
+              <div class="text-xs text-slate-400">Temperatura ASIC</div>
+              <div class="w-full h-4 bg-slate-800 rounded-full overflow-hidden mt-1 border border-slate-600">
+                <div id="asic-heat-bar" class="h-full bg-emerald-400 transition-all" style="width: 20%"></div>
+              </div>
+            </div>
+          </div>
+          <div id="asic-arena" class="relative h-44 bg-slate-900 rounded-2xl border-2 border-dashed border-slate-700 overflow-hidden flex items-center justify-center">
+            <button id="asic-spark-btn" class="btn-3d btn-orange px-6 py-4 rounded-2xl text-2xl font-bold absolute">⚡ ¡MINAR!</button>
+          </div>
+          <div class="flex justify-center">
+            <button id="asic-cool-btn" class="btn-3d btn-blue px-6 py-2.5 rounded-xl font-bold text-sm">❄️ Enfriar Máquina (-35°)</button>
+          </div>
+        </div>
+      `;
+      let mined = 0, heat = 20;
+      const sparkBtn = document.getElementById('asic-spark-btn');
+      const arena = document.getElementById('asic-arena');
+      const heatBar = document.getElementById('asic-heat-bar');
+      const progTxt = document.getElementById('asic-prog-txt');
+
+      const moveSpark = () => {
+        const maxX = Math.max(20, arena.clientWidth - 130);
+        const maxY = Math.max(10, arena.clientHeight - 60);
+        sparkBtn.style.left = `${Math.floor(Math.random() * maxX)}px`;
+        sparkBtn.style.top = `${Math.floor(Math.random() * maxY)}px`;
+      };
+      moveSpark();
+
+      sparkBtn.addEventListener('click', () => {
+        SoundFX.coin();
+        mined++;
+        heat = Math.min(100, heat + 13);
+        progTxt.textContent = `${mined} / ${lvl.data.targetHashes}`;
+        moveSpark();
+        if (mined >= lvl.data.targetHashes) completeLevel(true);
+      });
+
+      document.getElementById('asic-cool-btn').addEventListener('click', () => {
+        SoundFX.laser();
+        heat = Math.max(10, heat - 35);
+      });
+
+      activeInterval = setInterval(() => {
+        heat = Math.min(100, heat + lvl.data.heatRate);
+        heatBar.style.width = `${heat}%`;
+        heatBar.className = `h-full transition-all ${heat > 75 ? 'bg-rose-500' : heat > 45 ? 'bg-amber-400' : 'bg-emerald-400'}`;
+        if (heat >= 100) {
+          SoundFX.hit();
+          hearts--; updateHeartsUI();
+          heat = 45;
+          if (hearts <= 0) completeLevel(false, '¡El ASIC se sobrecalentó 3 veces!');
+        }
+      }, 150);
+    }
+
+    function startBossBattle(lvl) {
+      const canvas = mountArcadeCanvas({ hintText: 'Teclado: ◀ ▶ para esquivar y Espacio para disparar al Jefe', actionLabel: '⚡ Rayo Minero' });
+      const ctx = canvas.getContext('2d');
+      const W = 640, H = 320;
+      const hero = { x: W/2 - 20, y: H - 44, w: 40, h: 30 };
+      const boss = { x: W/2 - 45, y: 34, w: 90, h: 52, vx: lvl.data.bossSpeed, hp: lvl.data.bossHp, maxHp: lvl.data.bossHp };
+      const shots = [], enemyShots = [];
+      let cd = 0, frame = 0;
+
+      function loop() {
+        frame++;
+        hero.x = Math.max(10, Math.min(W - hero.w - 10, hero.x + ((keys.right ? 5.2 : 0) - (keys.left ? 5.2 : 0))));
+        if (cd > 0) cd--;
+        if ((keys.action || keys.up) && cd === 0) {
+          SoundFX.laser();
+          shots.push({ x: hero.x + hero.w/2, y: hero.y, vy: -8 });
+          cd = 18;
+        }
+
+        boss.x += boss.vx;
+        if (boss.x < 16 || boss.x + boss.w > W - 16) boss.vx *= -1;
+        if (frame % 38 === 0) {
+          enemyShots.push({ x: boss.x + boss.w/2, y: boss.y + boss.h, vy: 4.2 });
+        }
+
+        for (let i = shots.length - 1; i >= 0; i--) {
+          const s = shots[i]; s.y += s.vy;
+          if (s.x > boss.x && s.x < boss.x + boss.w && s.y > boss.y && s.y < boss.y + boss.h) {
+            shots.splice(i, 1);
+            boss.hp--;
+            SoundFX.coin();
+            continue;
+          }
+          if (s.y < -10) shots.splice(i, 1);
+        }
+
+        for (let i = enemyShots.length - 1; i >= 0; i--) {
+          const es = enemyShots[i]; es.y += es.vy;
+          if (es.x > hero.x && es.x < hero.x + hero.w && es.y > hero.y && es.y < hero.y + hero.h) {
+            enemyShots.splice(i, 1);
+            SoundFX.hit();
+            hearts--; updateHeartsUI();
+            if (hearts <= 0) { completeLevel(false, `${lvl.data.bossName} rompió tus defensas.`); return; }
+            continue;
+          }
+          if (es.y > H + 10) enemyShots.splice(i, 1);
+        }
+
+        ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, W, H);
+        // Boss HP bar
+        ctx.fillStyle = '#334155'; ctx.fillRect(140, 10, 360, 14);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(140, 10, 360 * (boss.hp / boss.maxHp), 14);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`${lvl.data.bossName} (${boss.hp}/${boss.maxHp})`, W/2, 21);
+
+        // Boss sprite
+        ctx.fillStyle = '#991b1b'; ctx.fillRect(boss.x, boss.y, boss.w, boss.h);
+        ctx.strokeStyle = '#f87171'; ctx.lineWidth = 3; ctx.strokeRect(boss.x, boss.y, boss.w, boss.h);
+        ctx.fillStyle = '#fff'; ctx.font = '26px sans-serif'; ctx.fillText('👹', boss.x + boss.w/2, boss.y + 36);
+
+        // Shots
+        ctx.fillStyle = '#fbbf24'; shots.forEach(s => ctx.fillRect(s.x - 3, s.y, 6, 14));
+        ctx.fillStyle = '#ef4444'; enemyShots.forEach(es => { ctx.beginPath(); ctx.arc(es.x, es.y, 6, 0, Math.PI*2); ctx.fill(); });
+
+        // Hero
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(hero.x, hero.y, hero.w, hero.h);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(hero.x + 6, hero.y - 6, hero.w - 12, 8);
+
+        if (boss.hp <= 0) { completeLevel(true); return; }
+        activeRAF = requestAnimationFrame(loop);
+      }
+      activeRAF = requestAnimationFrame(loop);
+    }
+
+    // =========================================================================
+    // 8. RENDERIZADOR UNIFICADO DE NIVELES
+    // =========================================================================
+    function formatHashHTML(hash, zeros = 0) {
+      if (zeros > 0 && hash.startsWith('0'.repeat(zeros))) {
+        return `<span class="hash-zero">${hash.slice(0, zeros)}</span>${hash.slice(zeros)}`;
+      }
+      return hash;
+    }
+
+    function renderLevel(levelId) {
+      stopArcadeLoop();
+      hearts = 3;
+      state.currentLevel = levelId;
+      saveState();
+      updateStatsUI();
+
+      const lvl = LEVELS[levelId - 1];
+      const world = WORLDS[lvl.worldId - 1];
+
+      els.headerSubtitle.textContent = `Mundo ${world.id}: ${world.name}`;
+      els.badgeWorld.textContent = `${world.icon} Mundo ${world.id}`;
+      const mechNames = {
+        cave_miner: '🎮 Arcade Caverna',
+        hash_shooter: '🚀 Arcade Disparos',
+        mempool_catcher: '🛒 Arcade Vagoneta',
+        asic_turbo: '⚡ Arcade Turbo ASIC',
+        boss_51: '⚔️ Jefe Final',
+        nonce_mine: '⛏️ Nonce SHA-256',
+        avalanche: '🌊 Efecto Avalancha',
+        sequence: '🧩 Ordenar Pasos',
+        rig_builder: '🖥️ Armar Granja',
+        mempool_pack: '📦 Mempool',
+        halving_calc: '🎁 Duelo Halving',
+        pool_math: '🤝 Duelo Pool',
+        profit_calc: '⚡ Duelo Energía',
+        quiz: '⚔️ Duelo Relámpago'
+      };
+      els.badgeMechanic.textContent = mechNames[lvl.mechanic] || 'Misión';
+      els.levelPill.textContent = `Nivel ${lvl.id} / 400`;
+      els.diffPill.textContent = `Dificultad: ${lvl.diffLabel}`;
+      els.levelTitle.textContent = lvl.title;
+      els.levelPrompt.textContent = lvl.prompt;
+      els.hintBox.textContent = lvl.hint;
+      els.hintBox.classList.add('hidden');
+      els.feedback.classList.add('hidden');
+      els.botSpeech.textContent = `Nivel ${lvl.id}: ${world.desc}`;
+
+      document.getElementById('btn-prev-level').disabled = lvl.id <= 1;
+      document.getElementById('btn-next-level-nav').disabled = (!state.explorerMode && lvl.id >= state.maxUnlocked) || lvl.id >= 400;
+
+      if (lvl.mechanic === 'cave_miner') return startCaveMiner(lvl);
+      if (lvl.mechanic === 'hash_shooter') return startHashShooter(lvl);
+      if (lvl.mechanic === 'mempool_catcher') return startMempoolCatcher(lvl);
+      if (lvl.mechanic === 'asic_turbo') return startAsicTurbo(lvl);
+      if (lvl.mechanic === 'boss_51') return startBossBattle(lvl);
+
+      const stage = els.levelStage;
+      stage.innerHTML = '';
+
+      if (lvl.mechanic === 'nonce_mine') {
+        let nonce = 0;
+        const { payload, zeros } = lvl.data;
+        const targetStr = '0'.repeat(zeros);
+        stage.innerHTML = `
+          <div class="bg-slate-950 p-4 rounded-2xl border-2 border-slate-700 space-y-3">
+            <div class="font-mono-code text-xs bg-slate-900 p-2 rounded-lg text-sky-300 break-all">${payload}</div>
+            <div class="flex flex-wrap items-center gap-3">
+              <input id="mine-nonce-input" type="number" min="0" value="0" class="w-32 p-2 rounded-xl bg-slate-800 border border-slate-600 text-white font-mono-code font-bold" />
+              <button id="btn-mine-step" class="btn-3d btn-blue px-3 py-2 rounded-xl text-xs font-bold">+1 Nonce</button>
+              <button id="btn-mine-auto" class="btn-3d btn-orange px-4 py-2 rounded-xl text-xs font-bold">⛏️ Auto-Minar</button>
+            </div>
+            <div id="mine-status-badge" class="text-xs font-bold text-amber-300">Buscando hash válido...</div>
+            <div id="mine-hash-box" class="font-mono-code text-xs bg-slate-900 p-3 rounded-xl border border-slate-700 break-all text-emerald-300"></div>
+          </div>
+        `;
+        const inp = document.getElementById('mine-nonce-input');
+        const box = document.getElementById('mine-hash-box');
+        const evalN = (v) => {
+          nonce = Math.max(0, parseInt(v, 10) || 0);
+          inp.value = nonce;
+          const h = sha256(`${payload}|Nonce:${nonce}`);
+          box.innerHTML = formatHashHTML(h, zeros);
+          if (h.startsWith(targetStr)) { completeLevel(true); return true; }
+          return false;
+        };
+        inp.addEventListener('input', e => evalN(e.target.value));
+        document.getElementById('btn-mine-step').addEventListener('click', () => { SoundFX.click(); evalN(nonce + 1); });
+        document.getElementById('btn-mine-auto').addEventListener('click', () => {
+          if (activeInterval) return;
+          activeInterval = setInterval(() => {
+            for (let k = 0; k < 6; k++) if (evalN(nonce + 1)) return;
+          }, 25);
+        });
+        evalN(0);
+      }
+      else if (['quiz', 'avalanche', 'halving_calc', 'pool_math', 'profit_calc'].includes(lvl.mechanic)) {
+        if (lvl.mechanic === 'avalanche') {
+          const box = document.createElement('div');
+          box.className = 'bg-slate-950 p-3 rounded-2xl border-2 border-slate-700 space-y-1.5 text-xs font-mono-code';
+          box.innerHTML = `
+            <div class="text-amber-300">1: ${lvl.data.baseText}</div>
+            <div class="text-sky-300 break-all">${lvl.data.h1}</div>
+            <div class="text-rose-300 pt-1">2: ${lvl.data.modText}</div>
+            <div class="text-emerald-300 break-all">${lvl.data.h2}</div>
+          `;
+          stage.appendChild(box);
+        }
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';
+        ['A','B','C','D'].forEach((ltr, idx) => {
+          const b = document.createElement('button');
+          b.className = 'btn-3d text-left p-3.5 rounded-2xl bg-slate-800 border-2 border-slate-600 hover:border-amber-400 flex items-start gap-3';
+          b.innerHTML = `<span class="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs flex items-center justify-center shrink-0">${ltr}</span><span class="text-sm font-semibold text-white">${lvl.data.options[idx]}</span>`;
+          b.addEventListener('click', () => {
+            grid.querySelectorAll('button').forEach(x => x.disabled = true);
+            if (idx === lvl.data.correct) { b.classList.add('!bg-emerald-800', '!border-emerald-400'); completeLevel(true); }
+            else { b.classList.add('!bg-rose-900', '!border-rose-400'); hearts = 0; updateHeartsUI(); completeLevel(false, lvl.explanation); }
+          });
+          grid.appendChild(b);
+        });
+        stage.appendChild(grid);
+      }
+      else if (lvl.mechanic === 'sequence') {
+        const correctSteps = lvl.data.steps;
+        const shuffled = [...correctSteps];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(seededRand(lvl.id * 17 + i) * (i + 1));
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        if (shuffled.every((s, i) => s === correctSteps[i])) [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
+        let selected = [];
+        stage.innerHTML = `
+          <div id="seq-chosen" class="min-h-[56px] p-3 rounded-2xl bg-slate-900 border-2 border-dashed border-indigo-400 space-y-1 text-xs font-bold text-indigo-200"></div>
+          <div id="seq-pool" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          <div class="flex justify-end"><button id="btn-seq-clear" class="btn-3d px-3 py-1.5 rounded-xl bg-slate-700 border border-slate-500 text-xs font-bold">↺ Limpiar</button></div>
+        `;
+        const cEl = document.getElementById('seq-chosen'), pEl = document.getElementById('seq-pool');
+        const renderSeq = () => {
+          cEl.innerHTML = selected.length ? selected.map((s,i)=>`<div>${i+1}. ${s}</div>`).join('') : 'Toca los pasos en orden...';
+          pEl.innerHTML = '';
+          shuffled.forEach(st => {
+            const used = selected.includes(st);
+            const b = document.createElement('button');
+            b.disabled = used;
+            b.className = `btn-3d p-3 rounded-xl border-2 text-left text-xs font-bold ${used ? 'bg-slate-900 border-slate-800 text-slate-500' : 'bg-slate-800 border-slate-600 text-white hover:border-amber-400'}`;
+            b.textContent = st;
+            b.addEventListener('click', () => {
+              SoundFX.click(); selected.push(st); renderSeq();
+              if (selected.length === correctSteps.length) completeLevel(selected.every((s,i)=>s===correctSteps[i]));
+            });
+            pEl.appendChild(b);
+          });
+        };
+        document.getElementById('btn-seq-clear').addEventListener('click', () => { selected = []; renderSeq(); });
+        renderSeq();
+      }
+      else if (lvl.mechanic === 'rig_builder') {
+        const { targetTH, budget, machines } = lvl.data;
+        const counts = { cpu: 0, gpu: 0, fpga: 0, asic: 0 };
+        stage.innerHTML = `
+          <div class="grid grid-cols-2 gap-3 bg-slate-950 p-3 rounded-2xl border border-slate-700">
+            <div><div class="text-xs text-slate-400">Meta: ${targetTH} TH/s</div><div id="rig-th" class="text-lg font-bold text-emerald-400">0 TH/s</div></div>
+            <div><div class="text-xs text-slate-400">Presupuesto: $${budget}</div><div id="rig-cost" class="text-lg font-bold text-amber-400">$0</div></div>
+          </div>
+          <div id="rig-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          <div class="flex justify-end"><button id="btn-rig-verify" class="btn-3d btn-green px-5 py-2 rounded-xl text-sm font-bold">⚡ Encender</button></div>
+        `;
+        const upd = () => {
+          let th = 0, cost = 0;
+          machines.forEach(m => { th += counts[m.id] * m.th; cost += counts[m.id] * m.cost; });
+          document.getElementById('rig-th').textContent = `${Number(th.toFixed(3))} TH/s`;
+          document.getElementById('rig-cost').textContent = `$${cost}`;
+        };
+        const cards = document.getElementById('rig-cards');
+        machines.forEach(m => {
+          const d = document.createElement('div');
+          d.className = 'p-3 rounded-2xl bg-slate-800 border-2 border-slate-600 flex items-center justify-between';
+          d.innerHTML = `<div><div class="font-bold text-sm">${m.icon} ${m.name}</div><div class="text-xs text-slate-400">${m.th} TH/s · $${m.cost}</div></div><div class="flex items-center gap-2"><button data-op="-" class="btn-3d w-7 h-7 rounded-lg bg-slate-700 font-bold">-</button><span id="cnt-${m.id}" class="w-5 text-center font-bold">0</span><button data-op="+" class="btn-3d w-7 h-7 rounded-lg bg-slate-700 font-bold">+</button></div>`;
+          d.querySelector('[data-op="-"]').addEventListener('click', () => { if (counts[m.id]>0) counts[m.id]--; document.getElementById(`cnt-${m.id}`).textContent=counts[m.id]; upd(); });
+          d.querySelector('[data-op="+"]').addEventListener('click', () => { if (counts[m.id]<10) counts[m.id]++; document.getElementById(`cnt-${m.id}`).textContent=counts[m.id]; upd(); });
+          cards.appendChild(d);
+        });
+        document.getElementById('btn-rig-verify').addEventListener('click', () => {
+          let th = 0, cost = 0; machines.forEach(m => { th += counts[m.id]*m.th; cost += counts[m.id]*m.cost; });
+          completeLevel(cost <= budget && th >= targetTH, cost > budget ? 'Excediste el presupuesto.' : th < targetTH ? 'Falta potencia TH/s.' : null);
+        });
+      }
+      else if (lvl.mechanic === 'mempool_pack') {
+        const { capVB, minFee, txs } = lvl.data;
+        const picked = new Set();
+        stage.innerHTML = `
+          <div class="grid grid-cols-2 gap-3 bg-slate-950 p-3 rounded-2xl border border-slate-700">
+            <div><div class="text-xs text-slate-400">Máx ${capVB} vB</div><div id="mp-vb" class="text-lg font-bold text-sky-400">0 / ${capVB} vB</div></div>
+            <div><div class="text-xs text-slate-400">Meta ≥ ${minFee} sats</div><div id="mp-fee" class="text-lg font-bold text-amber-400">0 sats</div></div>
+          </div>
+          <div id="mp-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          <div class="flex justify-end"><button id="btn-mp-confirm" class="btn-3d btn-green px-5 py-2 rounded-xl text-sm font-bold">📦 Sellar</button></div>
+        `;
+        const upd = () => {
+          let vb=0, fee=0; txs.forEach(t=>{ if(picked.has(t.id)){ vb+=t.vb; fee+=t.fee; } });
+          document.getElementById('mp-vb').textContent = `${vb} / ${capVB} vB`;
+          document.getElementById('mp-fee').textContent = `${fee} sats`;
+        };
+        const list = document.getElementById('mp-list');
+        txs.forEach(t => {
+          const b = document.createElement('button');
+          b.className = 'btn-3d p-3 rounded-2xl bg-slate-800 border-2 border-slate-600 text-left flex justify-between items-center';
+          b.innerHTML = `<div><div class="font-bold text-sm">Tx ${t.from}</div><div class="text-xs text-slate-400">${t.vb} vB</div></div><span class="px-2 py-1 rounded bg-amber-500/20 text-amber-300 font-bold text-xs">+${t.fee} sats</span>`;
+          b.addEventListener('click', () => {
+            SoundFX.click();
+            if (picked.has(t.id)) { picked.delete(t.id); b.classList.remove('!bg-emerald-900', '!border-emerald-400'); }
+            else { picked.add(t.id); b.classList.add('!bg-emerald-900', '!border-emerald-400'); }
+            upd();
+          });
+          list.appendChild(b);
+        });
+        document.getElementById('btn-mp-confirm').addEventListener('click', () => {
+          let vb=0, fee=0; txs.forEach(t=>{ if(picked.has(t.id)){ vb+=t.vb; fee+=t.fee; } });
+          completeLevel(vb <= capVB && fee >= minFee, vb > capVB ? 'El bloque excede el límite de vB.' : fee < minFee ? 'Puedes lograr más comisiones.' : null);
+        });
+      }
+    }
+
+    // =========================================================================
+    // 9. VISTAS MAPA, GUÍA Y LAB
+    // =========================================================================
+    function showView(name) {
+      SoundFX.click();
+      if (name !== 'play') stopArcadeLoop();
+      els.viewPlay.classList.toggle('hidden', name !== 'play');
+      els.viewMap.classList.toggle('hidden', name !== 'map');
+      els.viewGuide.classList.toggle('hidden', name !== 'guide');
+      els.viewLab.classList.toggle('hidden', name !== 'lab');
+      if (name === 'map') renderMap();
+      if (name === 'guide') renderGuide();
+      if (name === 'lab') updateLabHash();
+      if (name === 'play') renderLevel(state.currentLevel);
+    }
+
+    function showModal(title, body, onConfirm = null) {
+      const m = document.getElementById('app-modal');
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').textContent = body;
+      const cancelBtn = document.getElementById('modal-cancel');
+      const okBtn = document.getElementById('modal-ok');
+      cancelBtn.classList.toggle('hidden', !onConfirm);
+      m.classList.remove('hidden');
+      okBtn.onclick = () => { m.classList.add('hidden'); if (onConfirm) onConfirm(); };
+      cancelBtn.onclick = () => { m.classList.add('hidden'); };
+    }
+
+    function renderMap() {
+      els.worldTabs.innerHTML = '';
+      WORLDS.forEach(w => {
+        const active = state.activeWorldTab === w.id;
+        const b = document.createElement('button');
+        b.className = `btn-3d p-2.5 rounded-xl border-2 text-left text-xs font-bold ${active ? 'bg-indigo-600 text-white border-indigo-400' : 'bg-slate-800 text-slate-200 border-slate-600'}`;
+        b.innerHTML = `<div>${w.icon} Mundo ${w.id}</div><div class="text-[11px] opacity-80 truncate">${w.range[0]}–${w.range[1]}</div>`;
+        b.addEventListener('click', () => { state.activeWorldTab = w.id; renderMap(); });
+        els.worldTabs.appendChild(b);
+      });
+      const curW = WORLDS[state.activeWorldTab - 1];
+      els.levelGrid.innerHTML = '';
+      for (let id = curW.range[0]; id <= curW.range[1]; id++) {
+        const done = !!state.completed[id];
+        const unlocked = state.explorerMode || id <= state.maxUnlocked;
+        const tile = document.createElement('button');
+        tile.disabled = !unlocked;
+        tile.className = `btn-3d p-2 rounded-xl border-2 font-bold text-xs flex flex-col items-center ${
+          done ? 'bg-emerald-900/80 border-emerald-400 text-emerald-200' :
+          id === state.currentLevel ? 'bg-amber-400 border-amber-200 text-slate-950' :
+          unlocked ? 'bg-slate-800 border-slate-600 text-white' : 'bg-slate-900 border-slate-800 text-slate-600'
+        }`;
+        tile.innerHTML = `<span>${id}</span><span class="text-[10px]">${done ? '⭐' : id%10===0 ? '👹' : unlocked ? '▶' : '🔒'}</span>`;
+        tile.addEventListener('click', () => { state.currentLevel = id; showView('play'); });
+        els.levelGrid.appendChild(tile);
+      }
+    }
+
+    function renderGuide() {
+      document.getElementById('guide-cards').innerHTML = GUIDE_LESSONS.map(l => `
+        <div class="p-4 rounded-2xl bg-slate-900 border-2 border-slate-700 space-y-1.5">
+          <div class="font-bold text-base text-amber-300 flex items-center gap-2"><span>${l.icon}</span><span>${l.title}</span></div>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${l.body}</p>
+        </div>
+      `).join('');
+    }
+
+    let labMineTimer = null;
+    function updateLabHash() {
+      const text = document.getElementById('lab-text').value;
+      const nonce = parseInt(document.getElementById('lab-nonce').value, 10) || 0;
+      const zeros = parseInt(document.getElementById('lab-zeros').value, 10) || 2;
+      const h = sha256(`${text}|${nonce}`);
+      const ok = h.startsWith('0'.repeat(zeros));
+      document.getElementById('lab-hash-output').innerHTML = formatHashHTML(h, zeros);
+      document.getElementById('lab-status').textContent = ok ? `✅ ¡Válido (${zeros} ceros)!` : `Buscando ${'0'.repeat(zeros)}...`;
+      return ok;
+    }
+
+    // =========================================================================
+    // 10. INICIALIZACIÓN Y TECLADO GLOBAL
+    // =========================================================================
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowLeft', 'a', 'A'].includes(e.key)) keys.left = true;
+      if (['ArrowRight', 'd', 'D'].includes(e.key)) keys.right = true;
+      if (['ArrowUp', 'w', 'W'].includes(e.key)) { keys.up = true; if (document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') e.preventDefault(); }
+      if (e.key === ' ') { keys.action = true; if (document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') e.preventDefault(); }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (['ArrowLeft', 'a', 'A'].includes(e.key)) keys.left = false;
+      if (['ArrowRight', 'd', 'D'].includes(e.key)) keys.right = false;
+      if (['ArrowUp', 'w', 'W'].includes(e.key)) keys.up = false;
+      if (e.key === ' ') keys.action = false;
+    });
+
+    window.onload = () => {
+      loadState();
+      document.getElementById('btn-nav-play').addEventListener('click', () => showView('play'));
+      document.getElementById('btn-nav-map').addEventListener('click', () => showView('map'));
+      document.getElementById('btn-nav-guide').addEventListener('click', () => showView('guide'));
+      document.getElementById('btn-nav-lab').addEventListener('click', () => showView('lab'));
+      document.getElementById('btn-sound').addEventListener('click', (e) => {
+        SoundFX.enabled = !SoundFX.enabled;
+        e.currentTarget.textContent = SoundFX.enabled ? '🔊' : '🔇';
+      });
+      document.getElementById('btn-hint').addEventListener('click', () => els.hintBox.classList.toggle('hidden'));
+      document.getElementById('btn-prev-level').addEventListener('click', () => { if (state.currentLevel > 1) renderLevel(state.currentLevel - 1); });
+      document.getElementById('btn-next-level-nav').addEventListener('click', () => {
+        if (state.currentLevel < 400 && (state.explorerMode || state.currentLevel < state.maxUnlocked)) renderLevel(state.currentLevel + 1);
+      });
+      els.btnRetry.addEventListener('click', () => renderLevel(state.currentLevel));
+      els.btnContinue.addEventListener('click', () => { if (state.currentLevel < 400) renderLevel(state.currentLevel + 1); });
+      document.getElementById('btn-unlock-all').addEventListener('click', () => {
+        state.explorerMode = !state.explorerMode; saveState(); renderMap();
+        showModal('Modo Explorador', state.explorerMode ? '¡Los 400 niveles están desbloqueados!' : 'Modo Explorador desactivado.');
+      });
+      document.getElementById('btn-reset-progress').addEventListener('click', () => {
+        showModal('Reiniciar progreso', '¿Seguro que deseas volver al Nivel 1?', () => {
+          state = { currentLevel: 1, maxUnlocked: 1, completed: {}, sats: 0, streak: 0, explorerMode: false, activeWorldTab: 1 };
+          saveState(); renderMap(); renderLevel(1);
+        });
+      });
+      document.getElementById('btn-jump-level').addEventListener('click', () => {
+        const val = Math.min(400, Math.max(1, parseInt(document.getElementById('jump-level-input').value, 10) || 1));
+        if (!state.explorerMode && val > state.maxUnlocked) {
+          showModal('Nivel bloqueado', `Activa el "Modo Explorador" para saltar directamente al nivel ${val}.`);
+          return;
+        }
+        state.currentLevel = val; showView('play');
+      });
+      document.getElementById('lab-text').addEventListener('input', updateLabHash);
+      document.getElementById('lab-nonce').addEventListener('input', updateLabHash);
+      document.getElementById('lab-zeros').addEventListener('change', updateLabHash);
+      document.getElementById('btn-lab-plus1').addEventListener('click', () => {
+        const n = document.getElementById('lab-nonce'); n.value = (parseInt(n.value, 10) || 0) + 1; updateLabHash();
+      });
+      document.getElementById('btn-lab-mine').addEventListener('click', () => {
+        if (labMineTimer) clearInterval(labMineTimer);
+        const nEl = document.getElementById('lab-nonce'); let cur = 0; nEl.value = 0;
+        labMineTimer = setInterval(() => {
+          for (let i = 0; i < 20; i++) {
+            nEl.value = cur;
+            if (updateLabHash()) { SoundFX.win(); clearInterval(labMineTimer); labMineTimer = null; return; }
+            cur++; if (cur > 30000) { clearInterval(labMineTimer); labMineTimer = null; return; }
+          }
+        }, 20);
+      });
+
+      renderLevel(state.currentLevel);
+    };
+  </script>
+</body>
+</html>
